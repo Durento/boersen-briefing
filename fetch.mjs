@@ -94,7 +94,16 @@ async function yahooQuote(symbol) {
       const m = r?.chart?.result?.[0]?.meta;
       const price = num(m?.regularMarketPrice);
       if (!price) throw new Error(`keine Daten für ${symbol}`);
-      const prev = num(m.previousClose) ?? num(m.chartPreviousClose);
+      // Vortagesschluss aus den Tageskerzen: letzte Kerze vor dem Tag des aktuellen Kurses
+      const res = r.chart.result[0];
+      const ts = res.timestamp || [];
+      const closes = res.indicators?.quote?.[0]?.close || [];
+      const day = (t) => new Date(t * 1000).toISOString().slice(0, 10);
+      const today = day(m.regularMarketTime || Date.now() / 1000);
+      let prev = num(m.previousClose);
+      for (let i = ts.length - 1; prev == null && i >= 0; i--) {
+        if (day(ts[i]) < today && num(closes[i]) != null) prev = num(closes[i]);
+      }
       const change = prev ? price - prev : null;
       return {
         price, change, dp: prev ? (change / prev) * 100 : null,
