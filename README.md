@@ -29,7 +29,7 @@ Webseite (index.html, app.js)  ──>  liest briefing.json, history.json und de
 | **Finnhub** | Aktienkurse (NIQ, Beobachtungsliste, ETFs für Nasdaq/S&P/Dow/SOX), Firmen-News, Quartalszahlen-Termine | [finnhub.io/register](https://finnhub.io/register) → nach dem Login steht der Key im Dashboard |
 | **Twelve Data** | DAX, Gold, Brent, WTI, EUR/USD | [twelvedata.com/register](https://twelvedata.com/register) → *API Keys* im Dashboard |
 
-Ohne Schlüssel gehen: Bitcoin (CoinGecko), US-Rendite (U.S. Treasury), EUR/USD als Ersatz
+Ohne Schlüssel gehen: Bitcoin (CoinGecko), europäische ETFs im Depot (Yahoo), US-Rendite (U.S. Treasury), EUR/USD als Ersatz
 (EZB), Nachrichten (RSS), Wirtschaftskalender (ForexFactory).
 
 ### 2. Repository anlegen und Dateien hochladen (nur im Browser)
@@ -84,14 +84,19 @@ Alle Dateien kannst du direkt auf github.com bearbeiten (Datei öffnen → Stift
 ```json
 {
   "positionen": [
-    { "symbol": "NIQ", "name": "NIQ Global Intelligence", "boerse": "NYSE", "stueck": 2, "einstieg": 17.84, "waehrung": "USD" },
-    { "symbol": "AAPL", "name": "Apple", "boerse": "NASDAQ", "stueck": 1, "einstieg": 230.10, "waehrung": "USD" }
-  ]
+    { "symbol": "NIQ", "name": "NIQ Global Intelligence", "boerse": "NYSE", "stueck": 2, "einstieg": 11.84, "waehrung": "USD", "einstandEUR": 20.30 },
+    { "symbol": "VWCE", "name": "Vanguard FTSE All-World Acc", "isin": "IE00BK5BQT80", "quelle": "yahoo", "yahoo": "VWCE.DE", "stueck": 0.472757, "einstieg": 169.22, "waehrung": "EUR", "einstandEUR": 80.00 }
+  ],
+  "sparplan": { "eingerichtet": false, "betragEUR": 100, "ausfuehrungstag": null, "variabel": true, "raten": [ { "symbol": "VWCE", "betragEUR": 80 } ] }
 }
 ```
 
-- `stueck` = Anzahl Aktien, `einstieg` = Kaufkurs in Dollar (Punkt als Dezimaltrennzeichen).
-- Funktioniert für US-Aktien und US-ETFs (Finnhub-Gratisplan).
+- `stueck` = Anzahl Anteile (Bruchstücke erlaubt), `einstieg` = Kaufkurs je Stück in der Währung der Position
+  (Punkt als Dezimaltrennzeichen), `einstandEUR` = insgesamt bezahlt in Euro. Daraus rechnet die App Gewinn/Verlust in Euro.
+- US-Aktien und US-ETFs kommen von Finnhub. Europäische ETFs bekommen `"quelle": "yahoo"` und das Yahoo-Kürzel
+  (Xetra = Endung `.DE`, z. B. `VWCE.DE`, `EQQB.DE`); das braucht keinen Schlüssel.
+- **Sparplan:** Nach jeder Ausführung bei Trade Republic `stueck` und `einstandEUR` der ETFs erhöhen (Werte aus der
+  Trade-Republic-App). Sobald der Sparplan läuft, `eingerichtet` auf `true` und `ausfuehrungstag` setzen.
 
 ### Beobachtungsliste ändern: `watchlist.json`
 

@@ -280,6 +280,24 @@ a, button { touch-action: manipulation; -webkit-tap-highlight-color: transparent
 .pl { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500; }
 .pl.up { color: var(--up); } .pl.down { color: var(--down); }
 
+/* Sparplan */
+.sparplan { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-ctrl); background: var(--surface-2); display: grid; gap: 8px; }
+.sp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sp-title { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--text-2); }
+.sp-title strong { color: var(--text); font-family: var(--mono); font-weight: 600; }
+.sp-title .ic { color: var(--text-3); }
+.sp-status { font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+.sp-status.on { background: var(--accent-soft); color: var(--accent); }
+.sp-status.off { background: var(--surface); color: var(--warn); border: 1px solid var(--border); }
+.sp-list { display: grid; gap: 6px; }
+.sp-list li { display: grid; grid-template-columns: minmax(0, 1fr) 72px auto; align-items: center; gap: 10px; font-size: 13px; }
+.sp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
+.sp-name span { font: 600 13px var(--mono); color: var(--text); }
+.sp-bar { height: 6px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+.sp-bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.sp-eur { font: 500 13px var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+.sp-note { font-size: 12px; color: var(--text-3); }
+
 /* ---------- Zeilen (Depot, Watchlist) ---------- */
 
 .rows { padding: 0 8px 8px; }

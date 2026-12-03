@@ -149,44 +149,91 @@ function eurusd() {
   return state.data?.ticker?.find((t) => t.id === 'eurusd')?.price || null;
 }
 
+// Währungszeichen und Umrechnung: US-Aktien in Dollar, europäische ETFs in Euro
+const cur = (c) => (c === 'EUR' ? '€' : '$');
+const posCur = (p, q) => q?.currency || p.waehrung || 'USD';
+const stkDigits = (n) => (Number.isInteger(n) ? 0 : 4);
+
+function toEur(amount, currency, fx) {
+  if (amount == null) return null;
+  if (currency === 'EUR') return amount;
+  return fx ? amount / fx : null;
+}
+
+// Werte einer Position in Euro: Wert, Einstand, Gewinn/Verlust, Tagesveränderung
+function posEur(p, fx) {
+  const q = state.data?.quotes?.[p.symbol];
+  const c = posCur(p, q);
+  const cost = p.einstandEUR ?? toEur(p.einstieg * p.stueck, p.waehrung || 'USD', fx);
+  if (!q?.price) return { q, c, cost, value: null, pl: null, plPct: null, day: null };
+  const value = toEur(q.price * p.stueck, c, fx);
+  const pl = value != null && cost != null ? value - cost : null;
+  return {
+    q, c, cost, value, pl,
+    plPct: pl != null && cost ? (pl / cost) * 100 : null,
+    day: toEur((q.change ?? 0) * p.stueck, c, fx),
+  };
+}
+
 function depotTotals() {
   const fx = eurusd();
-  let usd = 0, cost = 0, day = 0, complete = true, priced = 0;
+  let eur = 0, cost = 0, day = 0, complete = true, priced = 0;
   for (const p of state.depot.positionen) {
-    const q = state.data?.quotes?.[p.symbol];
-    if (!q?.price) { complete = false; continue; }
+    const v = posEur(p, fx);
+    if (v.value == null) { complete = false; continue; }
     priced++;
-    usd += q.price * p.stueck;
-    cost += p.einstieg * p.stueck;
-    day += (q.change ?? 0) * p.stueck;
+    eur += v.value;
+    cost += v.cost ?? 0;
+    day += v.day ?? 0;
   }
-  return { usd, cost, day, eur: fx && priced ? usd / fx : null, fx, complete, priced };
+  return { eur: priced ? eur : null, cost, day, fx, complete, priced };
+}
+
+function renderSparplan() {
+  const sp = state.depot.sparplan;
+  if (!sp) return '';
+  const names = Object.fromEntries(state.depot.positionen.map((p) => [p.symbol, p.name]));
+  const total = (sp.raten || []).reduce((a, r) => a + r.betragEUR, 0) || sp.betragEUR || 0;
+  const status = sp.eingerichtet
+    ? `${sp.ausfuehrungstag ? `jeden ${sp.ausfuehrungstag}. im Monat` : 'läuft'}`
+    : 'noch nicht eingerichtet';
+  const raten = (sp.raten || []).map((r) => `
+      <li><span class="sp-name"><span translate="no">${esc(r.symbol)}</span> ${esc(names[r.symbol] || '')}</span>
+        <span class="sp-bar" aria-hidden="true"><span style="width:${total ? (r.betragEUR / total) * 100 : 0}%"></span></span>
+        <span class="sp-eur">${fmt(r.betragEUR, 0)} €</span></li>`).join('');
+  return `
+    <div class="sparplan">
+      <div class="sp-head">
+        <span class="sp-title">${icon('calendar-blank')}Sparplan <strong>${fmt(sp.betragEUR, 0)} € / Monat</strong></span>
+        <span class="sp-status ${sp.eingerichtet ? 'on' : 'off'}">${esc(status)}</span>
+      </div>
+      <ul class="sp-list">${raten}</ul>
+      <p class="sp-note">${sp.variabel ? 'Betrag variabel, in teuren Monaten weniger. ' : ''}${esc(sp.finanzierung || '')}</p>
+    </div>`;
 }
 
 function renderDepot() {
   const body = $('#depot-body');
   const pos = state.depot.positionen || [];
   if (!pos.length) {
-    body.innerHTML = `<p class="empty">${icon('info')}Noch keine Positionen. Trage sie in <code>depot.json</code> ein.</p>`;
+    body.innerHTML = `<p class="empty">${icon('info')}Noch keine Positionen. Trage sie in <code>depot.json</code> ein.</p>${renderSparplan()}`;
     return;
   }
   const t = depotTotals();
   if (!t.priced) {
-    body.innerHTML = `<p class="error-note">${icon('warning-circle')}Noch keine Kurse für dein Depot. Sie erscheinen nach dem ersten Lauf der GitHub Action mit Finnhub-Schlüssel.</p>`;
+    body.innerHTML = `<p class="error-note">${icon('warning-circle')}Noch keine Kurse für dein Depot. Sie erscheinen nach dem nächsten Lauf der GitHub Action.</p>${renderSparplan()}`;
     return;
   }
-  const pl = t.usd - t.cost;
+  const pl = t.eur - t.cost;
   const plPct = t.cost ? (pl / t.cost) * 100 : null;
-  const plEur = t.fx ? pl / t.fx : null;
   const rows = pos.map((p) => {
-    const q = state.data?.quotes?.[p.symbol];
-    const ppl = q?.price ? (q.price - p.einstieg) * p.stueck : null;
-    const pplPct = q?.price ? ((q.price - p.einstieg) / p.einstieg) * 100 : null;
+    const v = posEur(p, t.fx);
+    const sym = cur(v.c);
     return `<li><button class="row" type="button" data-open="q:${esc(p.symbol)}">
       <span class="row-main"><span class="row-sym" translate="no">${esc(p.symbol)}</span><span class="row-name">${esc(p.name || '')}</span></span>
-      <span class="row-price">${q?.price ? fmt(q.price) + ' $' : 'n. v.'}${q?.stale ? icon('warning-circle', 'ic stale-ic') : ''}</span>
-      <span class="row-note">${fmt(p.stueck, 0)} Stk. zu ${fmt(p.einstieg)} $</span>
-      <span class="row-right">${ppl != null ? `<span class="pl ${dir(ppl)}">${signed(ppl)} $ (${signed(pplPct)} %)</span>` : ''}</span>
+      <span class="row-price">${v.q?.price ? fmt(v.q.price) + ' ' + sym : 'n. v.'}${v.q?.stale ? icon('warning-circle', 'ic stale-ic') : ''}</span>
+      <span class="row-note">${fmt(p.stueck, stkDigits(p.stueck))} Stk. · Wert ${fmt(v.value)} € · Einstand ${fmt(v.cost)} €</span>
+      <span class="row-right">${v.pl != null ? `<span class="pl ${dir(v.pl)}">${signed(v.pl)} € (${signed(v.plPct)} %)</span>` : ''}</span>
     </button></li>`;
   }).join('');
   const main = pos.length === 1 ? pos[0] : null;
@@ -197,17 +244,19 @@ function renderDepot() {
         <span class="pl-pill ${dir(pl)}">${dir(pl) === 'up' ? icon('trend-up') : dir(pl) === 'down' ? icon('trend-down') : ''}${signed(plPct)} %</span>
       </div>
       <span class="depot-line">
-        <span><span class="num">${fmt(t.usd)} $</span></span>
-        <span>G/V <span class="pl ${dir(pl)}">${signed(plEur)} €</span></span>
-        <span>Heute <span class="pl ${dir(t.day)}">${signed(t.day)} $</span></span>
+        <span>Eingezahlt <span class="num">${fmt(t.cost)} €</span></span>
+        <span>G/V <span class="pl ${dir(pl)}">${signed(pl)} €</span></span>
+        <span>Heute <span class="pl ${dir(t.day)}">${signed(t.day)} €</span></span>
+        ${t.complete ? '' : `<span>${icon('warning-circle', 'ic stale-ic')}nicht alle Kurse da</span>`}
       </span>
     </div>
-    ${main ? depotChart(state.history[`q:${main.symbol}`], main.einstieg, main.symbol) : ''}
-    <ul class="rows">${rows}</ul>`;
+    ${main ? depotChart(state.history[`q:${main.symbol}`], main.einstieg, main.symbol, cur(posCur(main, state.data?.quotes?.[main.symbol]))) : ''}
+    <ul class="rows">${rows}</ul>
+    ${renderSparplan()}`;
 }
 
 // Kursverlauf der Depotposition mit gestrichelter Linie beim Einstiegskurs
-function depotChart(points, entry, symbol) {
+function depotChart(points, entry, symbol, sym = '$') {
   const pts = points || [];
   if (pts.length < 3) return `<p class="depot-chart-note">Der Kursverlauf von ${esc(symbol)} erscheint nach einigen Läufen der Action.</p>`;
   const w = 320, h = 84, pad = 4;
@@ -219,13 +268,13 @@ function depotChart(points, entry, symbol) {
   const color = pts.at(-1)[1] >= entry ? 'var(--up)' : 'var(--down)';
   const ey = sy(entry).toFixed(1);
   return `<div class="depot-chart">
-    <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Kursverlauf ${esc(symbol)} im Vergleich zum Einstiegskurs ${fmt(entry)} Dollar">
+    <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Kursverlauf ${esc(symbol)} im Vergleich zum Einstiegskurs ${fmt(entry)} ${sym === '€' ? 'Euro' : 'Dollar'}">
       <defs><linearGradient id="dg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
       <path d="${d}L${w},${h}L0,${h}Z" fill="url(#dg)"></path>
       <line x1="0" x2="${w}" y1="${ey}" y2="${ey}" stroke="var(--text-3)" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"></line>
       <path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
     </svg>
-    <p class="depot-chart-note"><span>${esc(symbol)} seit ${fShort.format(new Date(pts[0][0] * 1000))} Uhr</span><span>gestrichelt: Einstieg ${fmt(entry)} $</span></p>
+    <p class="depot-chart-note"><span>${esc(symbol)} seit ${fShort.format(new Date(pts[0][0] * 1000))} Uhr</span><span>gestrichelt: Einstieg ${fmt(entry)} ${sym}</span></p>
   </div>`;
 }
 
@@ -477,17 +526,21 @@ function openSheet(key) {
     const q = state.data?.quotes?.[id];
     const meta = [...state.depot.positionen, ...state.watch.long, ...state.watch.short].find((x) => x.symbol === id) || {};
     title = `${id}${meta.name ? ' · ' + meta.name : ''}`;
-    price = q?.price ? `${fmt(q.price)} $` : 'n. v.';
-    change = q ? `${chg(q.dp)}<span class="spark-note">${signed(q.change)} $ heute</span>` : '';
-    hist = state.history[`q:${id}`];
     const pos = state.depot.positionen.find((p) => p.symbol === id);
+    const sym = cur(pos ? posCur(pos, q) : q?.currency || 'USD');
+    price = q?.price ? `${fmt(q.price)} ${sym}` : 'n. v.';
+    change = q ? `${chg(q.dp)}<span class="spark-note">${signed(q.change)} ${sym} heute</span>` : '';
+    hist = state.history[`q:${id}`];
+    const v = pos ? posEur(pos, eurusd()) : null;
     stats = [
       q?.prev != null ? stat('Vortag', fmt(q.prev)) : '',
       q?.high != null ? stat('Tageshoch', fmt(q.high)) : '',
       q?.low != null ? stat('Tagestief', fmt(q.low)) : '',
-      pos ? stat('Stück', fmt(pos.stueck, 0)) : '',
-      pos ? stat('Einstieg', `${fmt(pos.einstieg)} $`) : '',
-      pos && q?.price ? stat('Wert', `${fmt(q.price * pos.stueck)} $`) : '',
+      pos ? stat('Stück', fmt(pos.stueck, stkDigits(pos.stueck))) : '',
+      pos ? stat('Einstieg', `${fmt(pos.einstieg)} ${cur(pos.waehrung || 'USD')}`) : '',
+      pos?.einstandEUR != null ? stat('Einstand', `${fmt(pos.einstandEUR)} €`) : '',
+      v?.value != null ? stat('Wert', `${fmt(v.value)} €`) : '',
+      pos?.isin ? stat('ISIN', esc(pos.isin)) : '',
       q?.asOf ? stat('Kurszeit', `${fShort.format(new Date(q.asOf))} Uhr`) : '',
     ].join('');
     if (meta.notiz) hint = esc(meta.notiz);

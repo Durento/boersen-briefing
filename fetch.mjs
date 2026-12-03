@@ -85,6 +85,30 @@ async function finnhubQuote(symbol) {
   };
 }
 
+// Europäische ETFs (Xetra) über die öffentliche Yahoo-Chart-Schnittstelle, ohne Schlüssel
+async function yahooQuote(symbol) {
+  let lastErr;
+  for (const host of ['query1', 'query2']) {
+    try {
+      const r = await getJson(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=1d`);
+      const m = r?.chart?.result?.[0]?.meta;
+      const price = num(m?.regularMarketPrice);
+      if (!price) throw new Error(`keine Daten für ${symbol}`);
+      const prev = num(m.previousClose) ?? num(m.chartPreviousClose);
+      const change = prev ? price - prev : null;
+      return {
+        price, change, dp: prev ? (change / prev) * 100 : null,
+        high: num(m.regularMarketDayHigh), low: num(m.regularMarketDayLow), prev,
+        asOf: m.regularMarketTime ? new Date(m.regularMarketTime * 1000).toISOString() : new Date().toISOString(),
+        currency: m.currency || 'EUR',
+      };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
 async function twelveQuotes(symbols) {
   if (!TWELVE_KEY) throw new Error('TWELVEDATA_KEY fehlt');
   const url = `https://api.twelvedata.com/quote?symbol=${symbols.map(encodeURIComponent).join(',')}&apikey=${TWELVE_KEY}`;
@@ -454,10 +478,21 @@ async function main() {
   if (ticker.some((t) => t.src === 'finnhub' && !t.stale)) markOk('Kurse: Finnhub');
 
   // Depot + Beobachtungsliste
-  const depotSymbols = depot.positionen.map((p) => p.symbol);
+  const yahooPos = depot.positionen.filter((p) => p.quelle === 'yahoo');
+  const depotSymbols = depot.positionen.filter((p) => p.quelle !== 'yahoo').map((p) => p.symbol);
   const watchSymbols = [...watch.long, ...watch.short].map((w) => w.symbol);
   const allSymbols = [...new Set([...depotSymbols, ...watchSymbols])];
   const quotes = {};
+  for (const p of yahooPos) {
+    try {
+      quotes[p.symbol] = { ...(await yahooQuote(p.yahoo || p.symbol)), stale: false };
+      markOk('Kurse: Yahoo (ETFs)');
+    } catch (err) {
+      markFail(`Kurs: ${p.symbol}`, err);
+      if (prev.quotes?.[p.symbol]) quotes[p.symbol] = { ...prev.quotes[p.symbol], stale: true };
+    }
+    await sleep(300);
+  }
   for (const s of allSymbols) {
     try {
       quotes[s] = { ...(await finnhubQuote(s)), stale: false };

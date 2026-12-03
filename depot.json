@@ -1,13 +1,50 @@
 {
-  "_hinweis": "Deine Positionen. Neue Position = neuen Block in 'positionen' kopieren. Einstieg in der Währung der Aktie (USD).",
+  "_hinweis": "Deine Positionen. 'stueck' darf Nachkommastellen haben (Sparplan). 'einstieg' = Kaufkurs je Stück in der Währung der Position, 'einstandEUR' = was du insgesamt in Euro bezahlt hast (dafür rechnet die App Gewinn/Verlust). US-Aktien kommen von Finnhub, europäische ETFs mit \"quelle\": \"yahoo\" und dem Yahoo-Kürzel (z. B. VWCE.DE für Xetra). Nach jedem Sparplan-Kauf 'stueck' und 'einstandEUR' erhöhen.",
   "positionen": [
     {
       "symbol": "NIQ",
       "name": "NIQ Global Intelligence",
       "boerse": "NYSE",
       "stueck": 2,
-      "einstieg": 17.84,
-      "waehrung": "USD"
+      "einstieg": 11.84,
+      "waehrung": "USD",
+      "einstandEUR": 20.30
+    },
+    {
+      "symbol": "VWCE",
+      "name": "Vanguard FTSE All-World Acc",
+      "isin": "IE00BK5BQT80",
+      "boerse": "Xetra",
+      "quelle": "yahoo",
+      "yahoo": "VWCE.DE",
+      "stueck": 0.472757,
+      "einstieg": 169.22,
+      "waehrung": "EUR",
+      "einstandEUR": 80.00
+    },
+    {
+      "symbol": "EQQB",
+      "name": "Invesco Nasdaq-100 Acc",
+      "isin": "IE00BFZXGZ54",
+      "boerse": "Xetra",
+      "quelle": "yahoo",
+      "yahoo": "EQQB.DE",
+      "stueck": 0.046522,
+      "einstieg": 429.90,
+      "waehrung": "EUR",
+      "einstandEUR": 20.00
     }
-  ]
+  ],
+  "sparplan": {
+    "_hinweis": "Monatlicher ETF-Sparplan bei Trade Republic. 'eingerichtet' auf true setzen, sobald er läuft, und 'ausfuehrungstag' eintragen (z. B. 2 für den 2. des Monats). Der Betrag ist variabel.",
+    "eingerichtet": false,
+    "betragEUR": 100,
+    "ausfuehrungstag": null,
+    "variabel": true,
+    "finanzierung": "Dauerauftrag vom Gehaltskonto, keine Schulden bei Trade Republic",
+    "raten": [
+      { "symbol": "VWCE", "betragEUR": 80 },
+      { "symbol": "EQQB", "betragEUR": 20 }
+    ]
+  }
 }
