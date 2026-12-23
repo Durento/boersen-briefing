@@ -1,9 +1,9 @@
 // Offline-Cache: App-Hülle aus dem Cache, Daten immer zuerst aus dem Netz.
-const VERSION = 'briefing-v2';
+const VERSION = 'depot-v1';
 const SHELL = [
-  './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
-  'icons.svg', 'Geist-Variable.woff2', 'GeistMono-Variable.woff2',
+  './', 'index.html', 'manifest.webmanifest', 'Geist-Variable.woff2',
   'icon.svg', 'icon-192.png', 'icon-512.png',
+  'depot.json', 'briefing.json', 'history.json',
 ];
 
 self.addEventListener('install', (e) => {

@@ -1,4 +1,11 @@
-# Börsen-Briefing
+# Mein Depot
+
+> **Seit dem 23.12.2026 zeigt die Startseite die Depot-App mit den Lichtpunkten** statt des früheren
+> Börsen-Briefings. Sie liest `depot.json` (deine Positionen) sowie `briefing.json` und `history.json`,
+> die `fetch.mjs` in der GitHub Action schreibt. Der Gewinnverlauf ist mit deinen heutigen Stücken
+> gerechnet. `index.html` wird aus der Claude-Version gebaut, Änderungen am Aussehen dort machen.
+> Die alte Oberfläche steht noch in der Git-Historie (Commit `1856a99`). Die Abschnitte zu Ziel,
+> Beobachtungsliste und Kalender unten gelten nur für sie.
 
 Persönliches Live-Briefing für Börse und Weltgeschehen. Läuft kostenlos auf GitHub Pages,
 funktioniert auf dem Handy und lässt sich als App auf den Startbildschirm legen.
@@ -132,17 +139,6 @@ Zeit um:
 ```json
 { "zeit": "2026-12-17T14:15:00+01:00", "titel": "EZB Zinsentscheid", "land": "Eurozone", "wichtigkeit": "hoch", "art": "notenbank" }
 ```
-
-## Depot-App mit Lichtpunkten: `depot.html`
-
-Zweite App im selben Repository: `https://DEIN-NAME.github.io/boersen-briefing/depot.html`
-
-- Liest dieselben Dateien wie das Briefing (`depot.json`, `briefing.json`, `history.json`). Änderst du
-  `depot.json`, ändern sich beide Apps.
-- Der Gewinnverlauf ist mit deinen heutigen Stücken gerechnet und beginnt, sobald für alle Positionen
-  Kurse vorliegen.
-- Die Weltbörsen holt `fetch.mjs` von Yahoo Finance und legt sie in `briefing.json` unter `boersen` ab.
-- `depot.html` wird aus der Claude-Version gebaut. Änderungen am Aussehen dort machen, nicht hier.
 
 ## Gut zu wissen
 
