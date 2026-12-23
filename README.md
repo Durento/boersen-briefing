@@ -133,6 +133,17 @@ Zeit um:
 { "zeit": "2026-12-17T14:15:00+01:00", "titel": "EZB Zinsentscheid", "land": "Eurozone", "wichtigkeit": "hoch", "art": "notenbank" }
 ```
 
+## Depot-App mit Lichtpunkten: `depot.html`
+
+Zweite App im selben Repository: `https://DEIN-NAME.github.io/boersen-briefing/depot.html`
+
+- Liest dieselben Dateien wie das Briefing (`depot.json`, `briefing.json`, `history.json`). Änderst du
+  `depot.json`, ändern sich beide Apps.
+- Der Gewinnverlauf ist mit deinen heutigen Stücken gerechnet und beginnt, sobald für alle Positionen
+  Kurse vorliegen.
+- Die Weltbörsen holt `fetch.mjs` von Yahoo Finance und legt sie in `briefing.json` unter `boersen` ab.
+- `depot.html` wird aus der Claude-Version gebaut. Änderungen am Aussehen dort machen, nicht hier.
+
 ## Gut zu wissen
 
 - **Indizes:** Echte Indexstände von Nasdaq 100, S&P 500, Dow und SOX gibt es kostenlos nicht

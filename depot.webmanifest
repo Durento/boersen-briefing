@@ -1,0 +1,17 @@
+{
+  "id": "./depot.html",
+  "name": "Mein Depot",
+  "short_name": "Depot",
+  "description": "Mein Depot als lebendige Lichtpunkte.",
+  "lang": "de",
+  "start_url": "./depot.html",
+  "scope": "./depot.html",
+  "display": "standalone",
+  "background_color": "#08090b",
+  "theme_color": "#08090b",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

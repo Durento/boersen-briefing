@@ -404,6 +404,43 @@ async function earningsCalendar(symbols, depotSymbols) {
   return out;
 }
 
+// ---------- Weltbörsen für die Depot-App (depot.html) ----------
+
+// Kürzel in der App: Kürzel bei Yahoo. Ergebnis je Börse: [Kurs, heute %, 5 Tage %, Monat %, Jahr %]
+const BOERSEN = {
+  '^SPX': '^GSPC', '^NDX': '^NDX', '^GDAXI': '^GDAXI', '^STOXX50E': '^STOXX50E', '^FTSE': '^FTSE', '^FCHI': '^FCHI',
+  '^N225': '^N225', '^HSI': '^HSI', '^AXJO': '^AXJO', '^STI': '^STI', '^NSEI': '^NSEI', '^GSPTSE': '^GSPTSE',
+  '^MXX': '^MXX', '^BVSP': '^BVSP', '^J20X.JO': '^J203.JO', '^TASI.SR': '^TASI.SR',
+  EURUSD: 'EURUSD=X', GCUSD: 'GC=F', BZUSD: 'BZ=F', BTCUSD: 'BTC-USD',
+};
+
+async function weltboersen(prev) {
+  const werte = { ...(prev?.werte || {}) };
+  let ok = 0;
+  const holen = async ([id, symbol]) => {
+    try {
+      const d = await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1y&interval=1d`);
+      const r = d.chart.result[0];
+      const kurs = num(r.meta.regularMarketPrice);
+      // Nur Tage vor dem aktuellen Kurs: Yahoo liefert den letzten Handelstag mal mit, mal ohne Schlusskurs
+      const tag = (t) => Math.floor((t + (r.meta.gmtoffset || 0)) / 86400);
+      const heute = tag(r.meta.regularMarketTime);
+      const tage = r.timestamp.map((t, i) => [t, num(r.indicators.quote[0].close[i])]).filter((x) => x[1] && tag(x[0]) < heute);
+      const seit = (alt) => (alt ? Math.round((kurs / alt - 1) * 10000) / 100 : null);
+      const monat = Date.now() / 1000 - 30 * 86400;
+      werte[id] = [kurs, seit(tage.at(-1)?.[1]), seit(tage.at(-5)?.[1]),
+        tage.length > 15 ? seit(tage.find((x) => x[0] >= monat)?.[1]) : null, tage.length > 200 ? seit(tage[0][1]) : null];
+      ok++;
+    } catch (err) {
+      console.warn(`[Börse ${id}] ${err?.message || err}`);
+    }
+  };
+  const liste = Object.entries(BOERSEN);
+  for (let i = 0; i < liste.length; i += 5) await Promise.all(liste.slice(i, i + 5).map(holen));
+  if (!ok) throw new Error('keine Weltbörse erreichbar');
+  return { at: new Date().toISOString(), werte };
+}
+
 // ---------- Hauptlauf ----------
 
 const TICKER = [
@@ -596,7 +633,15 @@ async function main() {
     .filter((k) => { const t = Date.parse(k.zeit); return t >= calFrom && t <= calTo; })
     .sort((a, b) => Date.parse(a.zeit) - Date.parse(b.zeit));
 
-  const briefing = { generatedAt: now, quellen, ticker, quotes, news, welt, kalender };
+  let boersen = prev.boersen || null;
+  try {
+    boersen = await weltboersen(prev.boersen);
+    markOk('Weltbörsen: Yahoo');
+  } catch (err) {
+    markFail('Weltbörsen: Yahoo', err);
+  }
+
+  const briefing = { generatedAt: now, quellen, ticker, quotes, news, welt, kalender, boersen };
 
   await writeFile(file('briefing.json'), JSON.stringify(briefing));
   await writeFile(file('history.json'), JSON.stringify(history));
