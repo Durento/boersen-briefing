@@ -1,5 +1,5 @@
 // Offline-Cache: App-Hülle aus dem Cache, Daten immer zuerst aus dem Netz.
-const VERSION = 'depot-v1';
+const VERSION = 'depot-v2';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'Geist-Variable.woff2',
   'icon.svg', 'icon-192.png', 'icon-512.png',
